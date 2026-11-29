@@ -28,6 +28,17 @@ grade-local):
   budget-gated: its 8 buys always go out, so a window can bank slightly
   more than 25 filled trades when core buys land after the budget is hit.
 
+Trade budget, precisely: the counter (self.sent) increments when an order
+is RETURNED from on_batch, so it counts sent orders, not filled ones — a
+rejected fill still consumes budget. The gate (`if self.sent >=
+TRADE_BUDGET: return []`) sits AFTER the core-build block and BEFORE the
+sleeve block, so it gates only the sleeve: the 8 core buys are
+unconditional and keep going out even after the budget is hit. That is why
+a 240-bar window can bank MORE than 25 filled trades (26 and 28 on two
+dev slices): the extra trades are core buys that landed after the sleeve
+had already stopped. The sleeve never trades again in that window once the
+budget is hit — the gate is checked before any pending/signal logic.
+
 Dev-window replay: net PnL about +$5.02, 25 trades, maximum drawdown about
 2.1%. Per 240-bar slice (race-window length): trades [25, 25, 25, 26, 25, 28]
 - the 20-trade floor clears on every slice with margin. Slice PnLs are
